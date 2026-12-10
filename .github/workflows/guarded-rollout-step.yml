@@ -38,7 +38,7 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       # For each check: wait, and then check the alert. If the alert fired, the check fails.
-      # Same query as the Query Azure Monitor alerts task in Azure Pipelines with timeRange: 30d. Closed alerts count too.
+      # Same query as the Query Azure Monitor alerts task in Azure Pipelines. It also counts closed alerts and looks back 30 days, because the alert doesn't fire again while it's active.
       - name: Check the guardrail alert
         env:
           CHECKS: ${{ inputs.checks }}
