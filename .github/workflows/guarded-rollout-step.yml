@@ -1,0 +1,70 @@
+# One rollout step: gives the feature to a percentage of users, and then checks the guardrail alert.
+# If a check fails, the step sets the percentage back to 0%, and the later steps are skipped.
+name: Guarded rollout step
+
+on:
+  workflow_call:
+    inputs:
+      percentage:
+        type: number
+        required: true
+      checks:
+        type: number
+        default: 3
+      minutes-between-checks:
+        type: number
+        default: 5
+
+jobs:
+  rollout:
+    name: Roll out
+    uses: ./.github/workflows/set-rollout-percentage.yml
+    with:
+      percentage: ${{ inputs.percentage }}
+    secrets: inherit
+
+  # At 100%, there are no users without the feature to compare with.
+  check:
+    name: Check the guardrail alert
+    needs: rollout
+    if: inputs.percentage < 100
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sign in to Azure
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      # For each check: wait, and then check the alert. If the alert fired, the check fails.
+      # Same query as the Query Azure Monitor alerts task in Azure Pipelines: closed alerts count too.
+      - name: Check the guardrail alert
+        env:
+          CHECKS: ${{ inputs.checks }}
+          MINUTES: ${{ inputs.minutes-between-checks }}
+          RESOURCE_GROUP: ${{ vars.GUARDRAIL_RESOURCE_GROUP }}
+          ALERT_RULE: ${{ vars.GUARDRAIL_ALERT_RULE }}
+        run: |
+          alert_rule="/subscriptions/{subscriptionId}/resourceGroups/$RESOURCE_GROUP/providers/microsoft.insights/scheduledqueryrules/$ALERT_RULE"
+          for check in $(seq "$CHECKS"); do
+            echo "Check $check: waiting $MINUTES minutes."
+            sleep $((MINUTES * 60))
+            fired=$(az rest --method get \
+              --url "/subscriptions/{subscriptionId}/providers/Microsoft.AlertsManagement/alerts?api-version=2019-03-01&targetResourceGroup=$RESOURCE_GROUP&alertRule=$alert_rule&monitorCondition=Fired&alertState=New,Acknowledged,Closed&timeRange=1h" \
+              --query 'length(value)')
+            if [ "$fired" -gt 0 ]; then
+              echo "::error::Check $check: the guardrail alert fired."
+              exit 1
+            fi
+            echo "Check $check: the guardrail alert didn't fire."
+          done
+
+  rollback:
+    name: Roll back
+    needs: check
+    if: failure()
+    uses: ./.github/workflows/set-rollout-percentage.yml
+    with:
+      percentage: 0
+    secrets: inherit

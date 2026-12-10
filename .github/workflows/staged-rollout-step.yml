@@ -1,0 +1,38 @@
+# One rollout step: gives the feature to a percentage of users, and then waits for you to check your metrics.
+# If you reject, the step sets the percentage back to 0%, and the later steps are skipped.
+name: Staged rollout step
+
+on:
+  workflow_call:
+    inputs:
+      percentage:
+        type: number
+        required: true
+
+jobs:
+  rollout:
+    name: Roll out
+    uses: ./.github/workflows/set-rollout-percentage.yml
+    with:
+      percentage: ${{ inputs.percentage }}
+    secrets: inherit
+
+  # At 100%, the rollout is done.
+  check:
+    name: Check your metrics
+    needs: rollout
+    if: inputs.percentage < 100
+    runs-on: ubuntu-latest
+    # The job waits until a required reviewer of the environment approves or rejects it. It doesn't use a runner while it waits.
+    environment: rollout-approval
+    steps:
+      - run: echo "Approved. The next step gives the feature to more users."
+
+  rollback:
+    name: Roll back
+    needs: check
+    if: failure()
+    uses: ./.github/workflows/set-rollout-percentage.yml
+    with:
+      percentage: 0
+    secrets: inherit

@@ -1,0 +1,33 @@
+# Rolls out the feature flag to 10%, 50%, and then 100% of users, and waits for you after each step.
+name: Staged rollout
+
+on: workflow_dispatch
+
+# Lets the jobs sign in to Azure with OpenID Connect.
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  rollout-10:
+    name: Roll out to 10%
+    uses: ./.github/workflows/staged-rollout-step.yml
+    with:
+      percentage: 10
+    secrets: inherit
+
+  rollout-50:
+    name: Roll out to 50%
+    needs: rollout-10
+    uses: ./.github/workflows/staged-rollout-step.yml
+    with:
+      percentage: 50
+    secrets: inherit
+
+  rollout-100:
+    name: Roll out to 100%
+    needs: rollout-50
+    uses: ./.github/workflows/staged-rollout-step.yml
+    with:
+      percentage: 100
+    secrets: inherit
