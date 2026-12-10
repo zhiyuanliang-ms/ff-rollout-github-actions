@@ -38,7 +38,7 @@ jobs:
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       # For each check: wait, and then check the alert. If the alert fired, the check fails.
-      # Same query as the Query Azure Monitor alerts task in Azure Pipelines: closed alerts count too.
+      # Same query as the Query Azure Monitor alerts task in Azure Pipelines with timeRange: 30d. Closed alerts count too.
       - name: Check the guardrail alert
         env:
           CHECKS: ${{ inputs.checks }}
@@ -51,7 +51,7 @@ jobs:
             echo "Check $check: waiting $MINUTES minutes."
             sleep $((MINUTES * 60))
             fired=$(az rest --method get \
-              --url "/subscriptions/{subscriptionId}/providers/Microsoft.AlertsManagement/alerts?api-version=2019-03-01&targetResourceGroup=$RESOURCE_GROUP&alertRule=$alert_rule&monitorCondition=Fired&alertState=New,Acknowledged,Closed&timeRange=1h" \
+              --url "/subscriptions/{subscriptionId}/providers/Microsoft.AlertsManagement/alerts?api-version=2019-03-01&targetResourceGroup=$RESOURCE_GROUP&alertRule=$alert_rule&monitorCondition=Fired&alertState=New,Acknowledged,Closed&timeRange=30d" \
               --query 'length(value)')
             if [ "$fired" -gt 0 ]; then
               echo "::error::Check $check: the guardrail alert fired."

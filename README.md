@@ -75,7 +75,7 @@ Go to **Actions** > **Staged rollout**, and select **Run workflow**. After each 
 | Reuse a rollout step | Templates | Reusable workflows |
 | Sign in to Azure | Service connection | `azure/login` with OpenID Connect, and a federated credential for the `main` branch |
 | Wait for a person | `ManualValidation@1` task. You set the approvers and the timeout in YAML. | Environment with required reviewers. You set the reviewers in the repository settings. |
-| Nobody decides | After `timeoutInMinutes` (1 day in the tutorial), the step is rejected and rolls back. | The step waits up to 30 days. You can't set a shorter time. |
+| Nobody decides | After `timeoutInMinutes` (1 day in the tutorial), the step is rejected and rolls back. | The step waits up to 30 days, and then GitHub cancels the run, so the feature flag isn't rolled back. You can't set a shorter time. |
 | Cancel the run | The feature flag isn't rolled back. | Same |
 | Wait between alert checks | `Delay@1` task in an agentless job. It doesn't use an agent. | `sleep` in a job. It uses a runner for about 15 minutes for each step. |
 | Check the alert | `AzureMonitor@1` task | `az rest` with the same query as the task |
