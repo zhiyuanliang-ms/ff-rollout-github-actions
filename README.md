@@ -28,7 +28,13 @@ Run all commands in this folder, where *azure.yaml* is.
 
 1. Push the files to the `main` branch of your GitHub repository. The workflows can sign in to Azure only when they run on `main`.
 
-1. Create the Azure resources in *infra/main.bicep*. When `azd up` asks for `githubRepository`, enter your repository in `owner/name` format.
+1. Get the subject prefix that GitHub puts in the sign-in tokens of your workflows. Replace `OWNER/REPO` with your repository. For repositories created after July 15, 2026, the prefix has the owner and repository IDs, for example `repo:octo-org@123456/octo-repo@456789`.
+
+    ```console
+    gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix
+    ```
+
+1. Create the Azure resources in *infra/main.bicep*. When `azd up` asks for `githubSubjectPrefix`, enter the prefix.
 
     ```console
     azd up
@@ -70,5 +76,6 @@ Go to **Actions** > **Staged rollout**, and select **Run workflow**. After each 
 | Sign in to Azure | Service connection | `azure/login` with OpenID Connect, and a federated credential for the `main` branch |
 | Wait for a person | `ManualValidation@1` task. You set the approvers and the timeout in YAML. | Environment with required reviewers. You set the reviewers in the repository settings. |
 | Nobody decides | After `timeoutInMinutes` (1 day in the tutorial), the step is rejected and rolls back. | The step waits up to 30 days. You can't set a shorter time. |
+| Cancel the run | The feature flag isn't rolled back. | Same |
 | Wait between alert checks | `Delay@1` task in an agentless job. It doesn't use an agent. | `sleep` in a job. It uses a runner for about 15 minutes for each step. |
 | Check the alert | `AzureMonitor@1` task | `az rest` with the same query as the task |

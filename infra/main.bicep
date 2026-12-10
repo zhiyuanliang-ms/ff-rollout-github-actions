@@ -3,8 +3,8 @@
 @description('Location of the resources.')
 param location string = resourceGroup().location
 
-@description('GitHub repository that runs the rollout workflows, in owner/name format.')
-param githubRepository string
+@description('Subject prefix in the tokens that GitHub gives to the workflows of your repository. To get it, run: gh api repos/OWNER/REPO/actions/oidc/customization/sub --jq .sub_claim_prefix')
+param githubSubjectPrefix string
 
 var suffix = uniqueString(resourceGroup().id)
 
@@ -99,7 +99,7 @@ resource githubCredential 'Microsoft.ManagedIdentity/userAssignedIdentities/fede
   name: 'github-main'
   properties: {
     issuer: 'https://token.actions.githubusercontent.com'
-    subject: 'repo:${githubRepository}:ref:refs/heads/main'
+    subject: '${githubSubjectPrefix}:ref:refs/heads/main'
     audiences: [
       'api://AzureADTokenExchange'
     ]
